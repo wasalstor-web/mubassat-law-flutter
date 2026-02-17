@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:mubassat_law/config/constants.dart';
 import 'package:mubassat_law/providers/chat_provider.dart';
 import 'package:mubassat_law/widgets/message_bubble.dart';
 
@@ -11,27 +12,41 @@ class ChatMessages extends StatefulWidget {
 }
 
 class _ChatMessagesState extends State<ChatMessages> {
-  final ScrollController _scrollController = ScrollController();
-  int _lastMessageCount = 0;
+  final ScrollController _scrollCtrl = ScrollController();
+  bool _isAutoScrolling = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollCtrl.addListener(_onScroll);
+  }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _scrollCtrl.removeListener(_onScroll);
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
-  void _scrollToBottom({bool animate = true}) {
-    if (!_scrollController.hasClients) return;
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients) return;
+    final atBottom = _scrollCtrl.position.pixels >=
+        _scrollCtrl.position.maxScrollExtent - 80;
+    if (_isAutoScrolling != atBottom) {
+      setState(() => _isAutoScrolling = atBottom);
+    }
+  }
 
-    final target = _scrollController.position.maxScrollExtent;
+  void _scrollToBottom({bool animate = true}) {
+    if (!_scrollCtrl.hasClients) return;
     if (animate) {
-      _scrollController.animateTo(
-        target,
+      _scrollCtrl.animateTo(
+        _scrollCtrl.position.maxScrollExtent,
         duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
+        curve: Curves.easeOutCubic,
       );
     } else {
-      _scrollController.jumpTo(target);
+      _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
     }
   }
 
@@ -39,34 +54,77 @@ class _ChatMessagesState extends State<ChatMessages> {
   Widget build(BuildContext context) {
     return Consumer<ChatProvider>(
       builder: (context, chat, _) {
-        // Auto-scroll when new messages arrive or content updates
-        if (chat.messages.length != _lastMessageCount ||
-            chat.status == ChatStatus.streaming) {
-          _lastMessageCount = chat.messages.length;
+        // Auto-scroll when streaming
+        if (_isAutoScrolling && chat.isStreaming) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            _scrollToBottom(
-              animate: chat.status != ChatStatus.streaming,
-            );
+            _scrollToBottom(animate: false);
           });
         }
 
-        return ListView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          itemCount: chat.messages.length,
-          itemBuilder: (context, index) {
-            final message = chat.messages[index];
-            final isLastAssistant = message.isAssistant &&
-                index == chat.messages.length - 1;
-            final isStreaming =
-                isLastAssistant && chat.status == ChatStatus.streaming;
+        // Scroll to bottom on new user message
+        if (chat.messages.isNotEmpty && chat.messages.last.isUser) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _scrollToBottom();
+          });
+        }
 
-            return MessageBubble(
-              key: ValueKey(message.id),
-              message: message,
-              isStreaming: isStreaming,
-            );
-          },
+        return Stack(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppConstants.maxChatWidth,
+                ),
+                child: ListView.builder(
+                  controller: _scrollCtrl,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 16),
+                  itemCount: chat.messages.length,
+                  itemBuilder: (_, index) {
+                    final msg = chat.messages[index];
+                    final isLast = index == chat.messages.length - 1;
+                    return MessageBubble(
+                      key: ValueKey(msg.id),
+                      message: msg,
+                      isStreaming: isLast && chat.isStreaming,
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // Scroll-to-bottom FAB
+            if (!_isAutoScrolling)
+              Positioned(
+                bottom: 12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () {
+                      _isAutoScrolling = true;
+                      _scrollToBottom();
+                    },
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.08),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.1),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Colors.white.withOpacity(0.5),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );

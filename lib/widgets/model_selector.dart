@@ -13,42 +13,83 @@ class ModelSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ChatProvider>(
       builder: (context, chat, _) {
-        final model = chat.currentModelInfo;
-        return GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            _showModelPicker(context, chat);
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppTheme.surface2Dark,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppTheme.borderDark),
-            ),
-            child: Row(
+        return Container(
+          decoration: const BoxDecoration(
+            color: AppTheme.surface1Dark,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  color: AppTheme.primaryGreen.withOpacity(0.7),
-                  size: 13,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  model['name'] as String? ?? 'GPT-5.2',
-                  style: GoogleFonts.tajawal(
-                    color: Colors.white.withOpacity(0.6),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                // Handle
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const SizedBox(width: 3),
-                Icon(
-                  Icons.unfold_more_rounded,
-                  color: Colors.white.withOpacity(0.2),
-                  size: 14,
+                const SizedBox(height: 20),
+
+                // Title
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    children: [
+                      Text(
+                        'اختر النموذج',
+                        style: GoogleFonts.tajawal(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryGreen.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppTheme.primaryGreen.withOpacity(0.2),
+                          ),
+                        ),
+                        child: Text(
+                          '${ApiConfig.models.length} نماذج',
+                          style: GoogleFonts.tajawal(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.primaryGreen,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+
+                const SizedBox(height: 16),
+
+                // Models list
+                ...ApiConfig.models.map((model) {
+                  final isSelected = model['id'] == chat.selectedModel;
+                  return _ModelCard(
+                    model: model,
+                    isSelected: isSelected,
+                    onTap: () {
+                      chat.setModel(model['id'] as String);
+                      HapticFeedback.selectionClick();
+                      Navigator.of(context).pop();
+                    },
+                  );
+                }),
+
+                SizedBox(
+                    height: MediaQuery.of(context).padding.bottom + 16),
               ],
             ),
           ),
@@ -56,213 +97,173 @@ class ModelSelector extends StatelessWidget {
       },
     );
   }
+}
 
-  void _showModelPicker(BuildContext context, ChatProvider chat) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.only(bottom: 16),
+class _ModelCard extends StatefulWidget {
+  final Map<String, dynamic> model;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ModelCard({
+    required this.model,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  State<_ModelCard> createState() => _ModelCardState();
+}
+
+class _ModelCardState extends State<_ModelCard> {
+  bool _isHovered = false;
+
+  static const _iconMap = <String, IconData>{
+    'auto_awesome': Icons.auto_awesome_rounded,
+    'psychology': Icons.psychology_rounded,
+    'bolt': Icons.bolt_rounded,
+    'stars': Icons.stars_rounded,
+    'speed': Icons.speed_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final tier = widget.model['tier'] as String;
+    final tierColor = AppTheme.tierColor(tier);
+    final tierLabel = AppTheme.tierLabel(tier);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: AppTheme.surface1Dark,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24),
+            color: widget.isSelected
+                ? AppTheme.primaryGreen.withOpacity(0.06)
+                : _isHovered
+                    ? Colors.white.withOpacity(0.03)
+                    : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: widget.isSelected
+                  ? AppTheme.primaryGreen.withOpacity(0.25)
+                  : _isHovered
+                      ? Colors.white.withOpacity(0.06)
+                      : Colors.transparent,
             ),
-            border: Border.all(color: AppTheme.borderDark),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              // Handle
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 12, bottom: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              // Icon
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tierColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _iconMap[widget.model['icon']] ?? Icons.smart_toy_rounded,
+                  size: 20,
+                  color: tierColor,
                 ),
               ),
-              // Title
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              const SizedBox(width: 14),
+
+              // Info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.smart_toy_outlined,
-                      color: AppTheme.primaryGreen,
-                      size: 18,
+                    Row(
+                      children: [
+                        Text(
+                          widget.model['name'] as String,
+                          style: GoogleFonts.tajawal(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withOpacity(0.85),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Tier badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: tierColor.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            tierLabel,
+                            style: GoogleFonts.tajawal(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: tierColor,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 3),
                     Text(
-                      'اختر النموذج',
+                      widget.model['description'] as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.tajawal(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        color: AppTheme.mutedForeground.withOpacity(0.5),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.model['providerAr'] as String,
+                      style: GoogleFonts.tajawal(
+                        fontSize: 10,
+                        color: Colors.white.withOpacity(0.2),
                       ),
                     ),
                   ],
                 ),
               ),
-              Divider(color: AppTheme.borderDark.withOpacity(0.5), height: 1),
-              const SizedBox(height: 8),
-              // Models
-              ...ApiConfig.models.map((model) {
-                final isSelected = model['id'] == chat.selectedModel;
-                final tier = model['tier'] as String? ?? 'standard';
-                final tierColor = AppTheme.tierColor(tier);
 
-                return Material(
-                  color: isSelected
-                      ? AppTheme.primaryGreen.withOpacity(0.06)
-                      : Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      chat.setModel(model['id'] as String);
-                      Navigator.pop(ctx);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        textDirection: TextDirection.rtl,
-                        children: [
-                          // Model icon
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppTheme.primaryGreen.withOpacity(0.12)
-                                  : AppTheme.surface2Dark,
-                              borderRadius: BorderRadius.circular(13),
-                              border: Border.all(
-                                color: isSelected
-                                    ? AppTheme.primaryGreen.withOpacity(0.25)
-                                    : AppTheme.borderDark,
-                              ),
-                            ),
-                            child: Icon(
-                              _getModelIcon(
-                                  model['icon'] as String? ?? 'auto_awesome'),
-                              color: isSelected
-                                  ? AppTheme.primaryGreen
-                                  : Colors.white.withOpacity(0.35),
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          // Model info
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    // Tier badge
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: tierColor.withOpacity(0.12),
-                                        borderRadius:
-                                            BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        AppTheme.tierLabel(tier),
-                                        style: GoogleFonts.tajawal(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
-                                          color: tierColor,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      model['name'] as String,
-                                      style: GoogleFonts.tajawal(
-                                        color: isSelected
-                                            ? Colors.white
-                                            : Colors.white.withOpacity(0.7),
-                                        fontSize: 15,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  model['description'] as String? ?? '',
-                                  style: GoogleFonts.tajawal(
-                                    color: Colors.white.withOpacity(0.3),
-                                    fontSize: 12,
-                                    height: 1.3,
-                                  ),
-                                  textDirection: TextDirection.rtl,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (isSelected) ...[
-                            const SizedBox(width: 12),
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: const BoxDecoration(
-                                color: AppTheme.primaryGreen,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.check_rounded,
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+              // Selected indicator
+              if (widget.isSelected)
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryGreen.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppTheme.primaryGreen.withOpacity(0.4),
                     ),
                   ),
-                );
-              }),
-              const SizedBox(height: 8),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 13,
+                    color: AppTheme.primaryGreen,
+                  ),
+                )
+              else
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.1),
+                    ),
+                  ),
+                ),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
-  }
-
-  IconData _getModelIcon(String name) {
-    switch (name) {
-      case 'auto_awesome':
-        return Icons.auto_awesome_rounded;
-      case 'psychology':
-        return Icons.psychology_rounded;
-      case 'bolt':
-        return Icons.bolt_rounded;
-      case 'stars':
-        return Icons.stars_rounded;
-      case 'speed':
-        return Icons.speed_rounded;
-      default:
-        return Icons.smart_toy_rounded;
-    }
   }
 }

@@ -1,27 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Professional theme system for مبسط LAW
-/// Inspired by premium legal-tech apps with Saudi identity
+/// Professional theme system matching the Next.js مبسط LAW design
+/// HSL-based color tokens mirroring globals.css dark theme
 class AppTheme {
   AppTheme._();
 
-  // ─── Brand Colors ─────────────────────────────────────────────
+  // ─── Brand Colors (matching Next.js CSS tokens) ───────────────
+  // --primary: hsl(145 65% 26%) → light
+  // --primary: hsl(145 55% 62%) → dark primary text
   static const Color primaryGreen = Color(0xFF16A34A);
   static const Color primaryGreenLight = Color(0xFF22C55E);
   static const Color primaryGreenDark = Color(0xFF15803D);
   static const Color accent = Color(0xFF34D399);
   static const Color accentGold = Color(0xFFD4AF37);
+  static const Color emerald500 = Color(0xFF10B981);
+  static const Color teal500 = Color(0xFF14B8A6);
 
-  // ─── Dark Theme Surface System ────────────────────────────────
-  static const Color surfaceDark = Color(0xFF050D09);
-  static const Color surface1Dark = Color(0xFF0A1A10);
-  static const Color surface2Dark = Color(0xFF0F2517);
-  static const Color surface3Dark = Color(0xFF14301E);
-  static const Color cardDark = Color(0xFF0D1F14);
-  static const Color cardHoverDark = Color(0xFF122A1B);
-  static const Color borderDark = Color(0xFF1A3A24);
-  static const Color borderSubtleDark = Color(0xFF132D1B);
+  // ─── Dark Surface System (matching --background, --card, etc.) ─
+  // --background: hsl(150 25% 7%)  ≈ #0C1610
+  // --card: hsl(150 20% 10%)       ≈ #141F18
+  // --muted: hsl(150 20% 14%)      ≈ #1C2B22
+  // --border: hsl(150 18% 18%)     ≈ #253529
+  static const Color surfaceDark = Color(0xFF0A1410);
+  static const Color surface1Dark = Color(0xFF0F1D14);
+  static const Color surface2Dark = Color(0xFF142518);
+  static const Color surface3Dark = Color(0xFF1C2E22);
+  static const Color cardDark = Color(0xFF121E16);
+  static const Color cardHoverDark = Color(0xFF182A1E);
+  static const Color borderDark = Color(0xFF253529);
+  static const Color borderSubtleDark = Color(0xFF1A2C20);
+
+  // ─── Muted Text ───────────────────────────────────────────────
+  // --muted-foreground: hsl(145 15% 58%) ≈ ~#8AA896
+  static const Color mutedForeground = Color(0xFF8AA896);
 
   // ─── Semantic Colors ──────────────────────────────────────────
   static const Color error = Color(0xFFEF4444);
@@ -29,9 +41,23 @@ class AppTheme {
   static const Color success = Color(0xFF10B981);
   static const Color info = Color(0xFF3B82F6);
 
+  // ─── Quick Action Card Colors (matching Next.js gradient system) ─
+  static const Color emeraldAction = Color(0xFF10B981);
+  static const Color blueAction = Color(0xFF3B82F6);
+  static const Color violetAction = Color(0xFF8B5CF6);
+  static const Color amberAction = Color(0xFFF59E0B);
+  static const Color redAction = Color(0xFFEF4444);
+  static const Color cyanAction = Color(0xFF06B6D4);
+
   // ─── Gradient Definitions ─────────────────────────────────────
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [primaryGreen, Color(0xFF34D399)],
+    colors: [Color(0xFF16A34A), Color(0xFF059669)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [Color(0xFF16A34A), Color(0xFF10B981), Color(0xFF14B8A6)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -42,37 +68,25 @@ class AppTheme {
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient surfaceGradient = LinearGradient(
-    colors: [surfaceDark, Color(0xFF071510)],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
-
   static const LinearGradient glassGradient = LinearGradient(
-    colors: [Color(0x15FFFFFF), Color(0x08FFFFFF)],
+    colors: [Color(0x12FFFFFF), Color(0x06FFFFFF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  // ─── Shadow Definitions ───────────────────────────────────────
+  // ─── Shadow System ────────────────────────────────────────────
   static List<BoxShadow> get glowShadow => [
         BoxShadow(
-          color: primaryGreen.withOpacity(0.25),
-          blurRadius: 20,
+          color: primaryGreen.withOpacity(0.2),
+          blurRadius: 24,
           spreadRadius: -4,
           offset: const Offset(0, 8),
-        ),
-        BoxShadow(
-          color: primaryGreen.withOpacity(0.1),
-          blurRadius: 40,
-          spreadRadius: -8,
-          offset: const Offset(0, 16),
         ),
       ];
 
   static List<BoxShadow> get cardShadow => [
         BoxShadow(
-          color: Colors.black.withOpacity(0.3),
+          color: Colors.black.withOpacity(0.25),
           blurRadius: 12,
           offset: const Offset(0, 4),
         ),
@@ -80,8 +94,8 @@ class AppTheme {
 
   static List<BoxShadow> get subtleShadow => [
         BoxShadow(
-          color: Colors.black.withOpacity(0.15),
-          blurRadius: 8,
+          color: Colors.black.withOpacity(0.12),
+          blurRadius: 6,
           offset: const Offset(0, 2),
         ),
       ];
@@ -95,7 +109,7 @@ class AppTheme {
       gradient: glassGradient,
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(
-        color: borderColor ?? Colors.white.withOpacity(0.08),
+        color: borderColor ?? Colors.white.withOpacity(0.06),
         width: 1,
       ),
     );
@@ -168,7 +182,7 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: BorderSide(
-            color: primaryGreen.withOpacity(0.6),
+            color: primaryGreen.withOpacity(0.5),
             width: 1.5,
           ),
         ),
@@ -183,7 +197,7 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: _tajawal(15, FontWeight.w600),
         ),
@@ -193,9 +207,6 @@ class AppTheme {
           foregroundColor: primaryGreen,
           textStyle: _tajawal(14, FontWeight.w600),
         ),
-      ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: Colors.white60),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surface2Dark,
@@ -281,40 +292,37 @@ class AppTheme {
   static TextTheme _buildTextTheme(Color color) {
     return TextTheme(
       displayLarge: GoogleFonts.tajawal(
-          fontSize: 40, fontWeight: FontWeight.w900, color: color, height: 1.2),
+        fontSize: 40, fontWeight: FontWeight.w900, color: color, height: 1.2),
       displayMedium: GoogleFonts.tajawal(
-          fontSize: 32, fontWeight: FontWeight.w800, color: color, height: 1.2),
+        fontSize: 32, fontWeight: FontWeight.w800, color: color, height: 1.2),
       displaySmall: GoogleFonts.tajawal(
-          fontSize: 28, fontWeight: FontWeight.w700, color: color, height: 1.3),
+        fontSize: 28, fontWeight: FontWeight.w700, color: color, height: 1.3),
       headlineLarge: GoogleFonts.tajawal(
-          fontSize: 24, fontWeight: FontWeight.w700, color: color, height: 1.3),
+        fontSize: 24, fontWeight: FontWeight.w700, color: color, height: 1.3),
       headlineMedium: GoogleFonts.tajawal(
-          fontSize: 20, fontWeight: FontWeight.w600, color: color, height: 1.3),
+        fontSize: 20, fontWeight: FontWeight.w600, color: color, height: 1.3),
       headlineSmall: GoogleFonts.tajawal(
-          fontSize: 18, fontWeight: FontWeight.w600, color: color, height: 1.4),
+        fontSize: 18, fontWeight: FontWeight.w600, color: color, height: 1.4),
       titleLarge: GoogleFonts.tajawal(
-          fontSize: 18, fontWeight: FontWeight.w600, color: color),
+        fontSize: 18, fontWeight: FontWeight.w600, color: color),
       titleMedium: GoogleFonts.tajawal(
-          fontSize: 16, fontWeight: FontWeight.w500, color: color),
+        fontSize: 16, fontWeight: FontWeight.w500, color: color),
       titleSmall: GoogleFonts.tajawal(
-          fontSize: 14, fontWeight: FontWeight.w500, color: color),
+        fontSize: 14, fontWeight: FontWeight.w500, color: color),
       bodyLarge: GoogleFonts.tajawal(
-          fontSize: 16, fontWeight: FontWeight.w400, color: color, height: 1.7),
+        fontSize: 16, fontWeight: FontWeight.w400, color: color, height: 1.7),
       bodyMedium: GoogleFonts.tajawal(
-          fontSize: 14, fontWeight: FontWeight.w400, color: color, height: 1.6),
+        fontSize: 14, fontWeight: FontWeight.w400, color: color, height: 1.6),
       bodySmall: GoogleFonts.tajawal(
-          fontSize: 12,
-          fontWeight: FontWeight.w400,
-          color: color.withOpacity(0.7),
-          height: 1.5),
+        fontSize: 12, fontWeight: FontWeight.w400,
+        color: color.withOpacity(0.7), height: 1.5),
       labelLarge: GoogleFonts.tajawal(
-          fontSize: 14, fontWeight: FontWeight.w600, color: color),
+        fontSize: 14, fontWeight: FontWeight.w600, color: color),
       labelMedium: GoogleFonts.tajawal(
-          fontSize: 12, fontWeight: FontWeight.w500, color: color),
+        fontSize: 12, fontWeight: FontWeight.w500, color: color),
       labelSmall: GoogleFonts.tajawal(
-          fontSize: 10,
-          fontWeight: FontWeight.w500,
-          color: color.withOpacity(0.6)),
+        fontSize: 10, fontWeight: FontWeight.w500,
+        color: color.withOpacity(0.6)),
     );
   }
 

@@ -1,4 +1,4 @@
-/// App-wide constants for مبسط LAW
+/// App-wide constants matching Next.js مبسط LAW design system
 class AppConstants {
   AppConstants._();
 
@@ -7,11 +7,12 @@ class AppConstants {
   static const String appNameAr = 'مبسط';
   static const String appNameEn = 'LAW';
   static const String appTagline = 'مستشارك القانوني الذكي';
-  static const String appDescription = 'مساعدك الذكي للاستشارات القانونية السعودية';
+  static const String appDescription =
+      'مساعدك القانوني الذكي المتخصص في الأنظمة السعودية';
   static const String appVersion = '1.0.0';
 
   // Durations
-  static const Duration splashDuration = Duration(milliseconds: 2800);
+  static const Duration splashDuration = Duration(milliseconds: 3000);
   static const Duration animFast = Duration(milliseconds: 200);
   static const Duration animNormal = Duration(milliseconds: 350);
   static const Duration animSlow = Duration(milliseconds: 600);
@@ -19,19 +20,45 @@ class AppConstants {
 
   // Layout
   static const double maxChatWidth = 800.0;
+  static const double maxGreetingWidth = 640.0;
   static const double inputMaxHeight = 150.0;
   static const double drawerWidth = 300.0;
   static const double avatarSize = 38.0;
   static const double bubbleRadius = 22.0;
 
-  // Legal Specializations
-  static const List<Map<String, dynamic>> specializations = [
-    {'icon': 'gavel', 'label': 'نظام العمل', 'color': 0xFF16A34A},
-    {'icon': 'business', 'label': 'النظام التجاري', 'color': 0xFF2563EB},
-    {'icon': 'family', 'label': 'الأحوال الشخصية', 'color': 0xFFD97706},
-    {'icon': 'account_balance', 'label': 'نظام المعاملات', 'color': 0xFF7C3AED},
-    {'icon': 'security', 'label': 'النظام الجزائي', 'color': 0xFFDC2626},
-    {'icon': 'real_estate', 'label': 'النظام العقاري', 'color': 0xFF0891B2},
+  // Quick Actions (matching Next.js greeting QUICK_ACTIONS exactly)
+  static const List<Map<String, dynamic>> quickActions = [
+    {
+      'icon': 'scale',
+      'label': 'استشارة قانونية',
+      'description': 'توجيهات متخصصة في الأنظمة السعودية',
+      'color': 0xFF10B981,
+    },
+    {
+      'icon': 'file_text',
+      'label': 'مراجعة عقد',
+      'description': 'تحليل بنود العقود وتقييم المخاطر',
+      'color': 0xFF3B82F6,
+    },
+    {
+      'icon': 'briefcase',
+      'label': 'قضايا عمالية',
+      'description': 'حقوق العمال والتعويضات',
+      'color': 0xFF8B5CF6,
+    },
+    {
+      'icon': 'book',
+      'label': 'الأنظمة واللوائح',
+      'description': 'البحث في أنظمة المملكة',
+      'color': 0xFFF59E0B,
+    },
+  ];
+
+  // Feature chips (matching Next.js FEATURES)
+  static const List<Map<String, dynamic>> features = [
+    {'icon': 'shield', 'text': 'مصادر رسمية'},
+    {'icon': 'gavel', 'text': 'أنظمة سعودية'},
+    {'icon': 'sparkles', 'text': 'ذكاء اصطناعي'},
   ];
 
   // Suggested Questions
@@ -67,4 +94,8 @@ class AppConstants {
       'icon': 'child_care',
     },
   ];
+
+  // Disclaimer
+  static const String disclaimer =
+      'المعلومات للاسترشاد فقط ولا تُعد استشارة ملزمة. يُنصح بالتواصل مع محامٍ مرخص.';
 }

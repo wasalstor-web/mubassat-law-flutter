@@ -1,12 +1,11 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:mubassat_law/config/theme.dart';
 import 'package:mubassat_law/config/constants.dart';
 import 'package:mubassat_law/providers/chat_provider.dart';
 
+/// Greeting / empty-state matching Next.js greeting.tsx exactly
 class GreetingView extends StatefulWidget {
   const GreetingView({super.key});
 
@@ -15,377 +14,73 @@ class GreetingView extends StatefulWidget {
 }
 
 class _GreetingViewState extends State<GreetingView>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+    with TickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _logoAnim, _titleAnim, _descAnim;
+  late Animation<double> _chipsAnim, _cardsAnim, _disclaimerAnim;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..forward();
+
+    _logoAnim = CurvedAnimation(
+        parent: _ctrl, curve: const Interval(0.0, 0.3, curve: Curves.easeOut));
+    _titleAnim = CurvedAnimation(
+        parent: _ctrl, curve: const Interval(0.1, 0.4, curve: Curves.easeOut));
+    _descAnim = CurvedAnimation(
+        parent: _ctrl, curve: const Interval(0.2, 0.5, curve: Curves.easeOut));
+    _chipsAnim = CurvedAnimation(
+        parent: _ctrl, curve: const Interval(0.3, 0.6, curve: Curves.easeOut));
+    _cardsAnim = CurvedAnimation(
+        parent: _ctrl,
+        curve: const Interval(0.4, 0.75, curve: Curves.easeOut));
+    _disclaimerAnim = CurvedAnimation(
+        parent: _ctrl, curve: const Interval(0.6, 0.9, curve: Curves.easeOut));
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 
-  Animation<double> _stagger(double begin, double end) {
-    return CurvedAnimation(
-      parent: _controller,
-      curve: Interval(begin, end, curve: Curves.easeOutCubic),
-    );
+  void _sendQuickAction(String text) {
+    context.read<ChatProvider>().sendMessage(text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenW = MediaQuery.of(context).size.width;
-    final isWide = screenW > 600;
-    final pad = isWide ? 40.0 : 24.0;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final maxWidth = screenWidth > AppConstants.maxGreetingWidth
+        ? AppConstants.maxGreetingWidth
+        : screenWidth - 32;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: pad, vertical: 24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Column(
-            children: [
-              const SizedBox(height: 32),
-
-              // Hero Section
-              _buildFadeSlide(
-                animation: _stagger(0.0, 0.35),
-                child: _buildHeroSection(),
-              ),
-              const SizedBox(height: 32),
-
-              // Specialization chips
-              _buildFadeSlide(
-                animation: _stagger(0.15, 0.5),
-                child: _buildSpecializationChips(),
-              ),
-              const SizedBox(height: 36),
-
-              // Section title
-              _buildFadeSlide(
-                animation: _stagger(0.3, 0.6),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 3,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryGreen,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'ابدأ بسؤال',
-                      style: GoogleFonts.tajawal(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Suggestion cards
-              ...List.generate(
-                AppConstants.suggestedQuestions.length,
-                (i) {
-                  final delay = 0.35 + (i * 0.08);
-                  return _buildFadeSlide(
-                    animation: _stagger(delay, min(delay + 0.25, 1.0)),
-                    child: _buildSuggestionCard(
-                      AppConstants.suggestedQuestions[i],
-                      i,
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 24),
-
-              // Disclaimer
-              _buildFadeSlide(
-                animation: _stagger(0.8, 1.0),
-                child: _buildDisclaimer(),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFadeSlide({
-    required Animation<double> animation,
-    required Widget child,
-  }) {
     return AnimatedBuilder(
-      animation: animation,
-      builder: (context, _) {
-        return Opacity(
-          opacity: animation.value,
-          child: Transform.translate(
-            offset: Offset(0, 20 * (1 - animation.value)),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildHeroSection() {
-    return Column(
-      children: [
-        // Logo with ambient glow
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            // Outer glow ring
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppTheme.primaryGreen.withOpacity(0.12),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-            // Logo
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: AppTheme.glowShadow,
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Inner border
-                  Container(
-                    width: 78,
-                    height: 78,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.15),
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.balance_rounded,
-                    color: Colors.white,
-                    size: 42,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-
-        // Title with gradient
-        RichText(
-          textAlign: TextAlign.center,
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'مبسط ',
-                style: GoogleFonts.tajawal(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  height: 1.2,
-                ),
-              ),
-              TextSpan(
-                text: 'LAW',
-                style: GoogleFonts.tajawal(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w900,
-                  foreground: Paint()
-                    ..shader = const LinearGradient(
-                      colors: [AppTheme.primaryGreen, AppTheme.accent],
-                    ).createShader(const Rect.fromLTWH(0, 0, 80, 40)),
-                  letterSpacing: 2,
-                  height: 1.2,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        Text(
-          AppConstants.appDescription,
-          style: GoogleFonts.tajawal(
-            fontSize: 15,
-            color: Colors.white.withOpacity(0.4),
-            height: 1.6,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSpecializationChips() {
-    final icons = {
-      'gavel': Icons.gavel_rounded,
-      'business': Icons.business_rounded,
-      'family': Icons.family_restroom_rounded,
-      'account_balance': Icons.account_balance_rounded,
-      'security': Icons.security_rounded,
-      'real_estate': Icons.real_estate_agent_rounded,
-    };
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: WrapAlignment.center,
-      children: AppConstants.specializations.map((spec) {
-        final color = Color(spec['color'] as int);
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: color.withOpacity(0.15)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icons[spec['icon']] ?? Icons.circle, size: 14, color: color),
-              const SizedBox(width: 6),
-              Text(
-                spec['label'] as String,
-                style: GoogleFonts.tajawal(
-                  color: color.withOpacity(0.9),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildSuggestionCard(Map<String, String> suggestion, int index) {
-    final icons = {
-      'work': Icons.work_outline_rounded,
-      'house': Icons.home_outlined,
-      'business_center': Icons.business_center_outlined,
-      'payments': Icons.payments_outlined,
-      'warning': Icons.warning_amber_rounded,
-      'child_care': Icons.child_care_outlined,
-    };
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            context
-                .read<ChatProvider>()
-                .sendMessage(suggestion['body']!);
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.cardDark,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppTheme.borderSubtleDark,
-              ),
-            ),
-            child: Row(
-              textDirection: TextDirection.rtl,
+      animation: _ctrl,
+      builder: (context, _) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: Center(
+          child: SizedBox(
+            width: maxWidth,
+            child: Column(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppTheme.primaryGreen.withOpacity(0.12),
-                        AppTheme.primaryGreen.withOpacity(0.05),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppTheme.primaryGreen.withOpacity(0.1),
-                    ),
-                  ),
-                  child: Icon(
-                    icons[suggestion['icon']] ?? Icons.help_outline_rounded,
-                    color: AppTheme.primaryGreen,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        suggestion['title']!,
-                        style: GoogleFonts.tajawal(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        suggestion['body']!,
-                        style: GoogleFonts.tajawal(
-                          color: Colors.white.withOpacity(0.4),
-                          fontSize: 12,
-                          height: 1.3,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textDirection: TextDirection.rtl,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface2Dark,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_ios_rounded,
-                    color: Colors.white.withOpacity(0.2),
-                    size: 12,
-                  ),
-                ),
+                const SizedBox(height: 32),
+                _buildLogo(),
+                const SizedBox(height: 24),
+                _buildTitle(),
+                const SizedBox(height: 8),
+                _buildDescription(),
+                const SizedBox(height: 16),
+                _buildFeatureChips(),
+                const SizedBox(height: 32),
+                _buildQuickActions(),
+                const SizedBox(height: 32),
+                _buildDisclaimer(),
+                const SizedBox(height: 24),
               ],
             ),
           ),
@@ -394,38 +89,381 @@ class _GreetingViewState extends State<GreetingView>
     );
   }
 
-  Widget _buildDisclaimer() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.warning.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.warning.withOpacity(0.1),
+  Widget _buildLogo() {
+    return Opacity(
+      opacity: _logoAnim.value,
+      child: Transform.scale(
+        scale: 0.6 + 0.4 * _logoAnim.value,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Pulsing glow
+            Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryGreen.withOpacity(0.15),
+                    blurRadius: 32,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
+            ),
+            // Main logo container (matching Next.js rounded-[22px])
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                gradient: AppTheme.primaryGradient,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryGreen.withOpacity(0.2),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Inner border
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(19),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.15),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.balance_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ],
+              ),
+            ),
+            // Sparkle badge (matching Next.js SparklesIcon badge)
+            Positioned(
+              bottom: 6,
+              right: 6,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF10B981), Color(0xFF059669)],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppTheme.surfaceDark,
+                    width: 2.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.emerald500.withOpacity(0.3),
+                      blurRadius: 6,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 10,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      child: Row(
-        textDirection: TextDirection.rtl,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            color: AppTheme.warning.withOpacity(0.5),
-            size: 16,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'المعلومات المقدمة لأغراض تعليمية فقط ولا تُعد استشارة قانونية رسمية.',
+    );
+  }
+
+  Widget _buildTitle() {
+    return Opacity(
+      opacity: _titleAnim.value,
+      child: Transform.translate(
+        offset: Offset(0, 16 * (1 - _titleAnim.value)),
+        child: RichText(
+          textAlign: TextAlign.center,
+          text: TextSpan(children: [
+            TextSpan(
+              text: AppConstants.appTagline,
               style: GoogleFonts.tajawal(
-                color: AppTheme.warning.withOpacity(0.5),
-                fontSize: 11,
-                height: 1.5,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                height: 1.3,
               ),
-              textDirection: TextDirection.rtl,
             ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDescription() {
+    return Opacity(
+      opacity: _descAnim.value,
+      child: Text(
+        AppConstants.appDescription,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.tajawal(
+          fontSize: 14,
+          color: AppTheme.mutedForeground.withOpacity(0.7),
+          fontWeight: FontWeight.w400,
+          height: 1.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureChips() {
+    final iconMap = <String, IconData>{
+      'shield': Icons.shield_outlined,
+      'gavel': Icons.gavel_rounded,
+      'sparkles': Icons.auto_awesome_rounded,
+    };
+
+    return Opacity(
+      opacity: _chipsAnim.value,
+      child: Transform.translate(
+        offset: Offset(0, 10 * (1 - _chipsAnim.value)),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: AppConstants.features.map((f) {
+            return Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.04),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.06),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    iconMap[f['icon']] ?? Icons.circle,
+                    size: 13,
+                    color: AppTheme.primaryGreen.withOpacity(0.7),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    f['text'] as String,
+                    style: GoogleFonts.tajawal(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withOpacity(0.5),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActions() {
+    return Opacity(
+      opacity: _cardsAnim.value,
+      child: Transform.translate(
+        offset: Offset(0, 20 * (1 - _cardsAnim.value)),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final crossAxisCount = constraints.maxWidth > 400 ? 2 : 1;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: crossAxisCount == 2 ? 2.4 : 4.2,
+              ),
+              itemCount: AppConstants.quickActions.length,
+              itemBuilder: (context, index) {
+                final action = AppConstants.quickActions[index];
+                return _QuickActionCard(
+                  icon: action['icon'] as String,
+                  label: action['label'] as String,
+                  description: action['description'] as String,
+                  color: Color(action['color'] as int),
+                  onTap: () => _sendQuickAction(
+                    action['description'] as String,
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDisclaimer() {
+    return Opacity(
+      opacity: _disclaimerAnim.value,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.02),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.white.withOpacity(0.04),
           ),
-        ],
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 14,
+              color: AppTheme.mutedForeground.withOpacity(0.4),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                AppConstants.disclaimer,
+                style: GoogleFonts.tajawal(
+                  fontSize: 11,
+                  color: AppTheme.mutedForeground.withOpacity(0.4),
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Quick Action Card (matching Next.js gradient card) ─────────
+class _QuickActionCard extends StatefulWidget {
+  final String icon;
+  final String label;
+  final String description;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _QuickActionCard({
+    required this.icon,
+    required this.label,
+    required this.description,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  State<_QuickActionCard> createState() => _QuickActionCardState();
+}
+
+class _QuickActionCardState extends State<_QuickActionCard> {
+  bool _isHovered = false;
+
+  static const _iconMap = <String, IconData>{
+    'scale': Icons.balance_rounded,
+    'file_text': Icons.description_outlined,
+    'briefcase': Icons.work_outline_rounded,
+    'book': Icons.menu_book_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: _isHovered
+                ? widget.color.withOpacity(0.08)
+                : Colors.white.withOpacity(0.03),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _isHovered
+                  ? widget.color.withOpacity(0.25)
+                  : Colors.white.withOpacity(0.06),
+            ),
+            boxShadow: _isHovered
+                ? [
+                    BoxShadow(
+                      color: widget.color.withOpacity(0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: widget.color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  _iconMap[widget.icon] ?? Icons.circle,
+                  size: 18,
+                  color: widget.color,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      widget.label,
+                      style: GoogleFonts.tajawal(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withOpacity(0.85),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.tajawal(
+                        fontSize: 11,
+                        color: AppTheme.mutedForeground.withOpacity(0.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 12,
+                color: _isHovered
+                    ? widget.color.withOpacity(0.6)
+                    : Colors.white.withOpacity(0.15),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -21,145 +22,152 @@ class MessageBubble extends StatefulWidget {
 
 class _MessageBubbleState extends State<MessageBubble>
     with SingleTickerProviderStateMixin {
-  late AnimationController _entryController;
-  late Animation<double> _slideUp;
-  late Animation<double> _fadeIn;
+  late AnimationController _ctrl;
+  late Animation<double> _slideAnim, _fadeAnim;
   bool _copied = false;
 
   @override
   void initState() {
     super.initState();
-    _entryController = AnimationController(
+    _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 350),
     )..forward();
 
-    _slideUp = Tween<double>(begin: 16.0, end: 0.0).animate(
-      CurvedAnimation(parent: _entryController, curve: Curves.easeOutCubic),
+    _slideAnim = Tween(begin: 14.0, end: 0.0).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
     );
-    _fadeIn = CurvedAnimation(parent: _entryController, curve: Curves.easeOut);
+    _fadeAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
   }
 
   @override
   void dispose() {
-    _entryController.dispose();
+    _ctrl.dispose();
     super.dispose();
+  }
+
+  void _copyToClipboard() {
+    Clipboard.setData(ClipboardData(text: widget.message.content));
+    setState(() => _copied = true);
+    HapticFeedback.lightImpact();
+    Future.delayed(const Duration(seconds: 2),
+        () => mounted ? setState(() => _copied = false) : null);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isUser = widget.message.isUser;
+
     return AnimatedBuilder(
-      animation: _entryController,
-      builder: (context, child) {
-        return Opacity(
-          opacity: _fadeIn.value,
-          child: Transform.translate(
-            offset: Offset(0, _slideUp.value),
-            child: child,
+      animation: _ctrl,
+      builder: (context, _) => Opacity(
+        opacity: _fadeAnim.value,
+        child: Transform.translate(
+          offset: Offset(0, _slideAnim.value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Align(
+              alignment: isUser
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
+              child: isUser ? _buildUserBubble() : _buildAssistantBubble(),
+            ),
           ),
-        );
-      },
-      child: widget.message.isUser ? _buildUserBubble() : _buildAssistantBubble(),
+        ),
+      ),
     );
   }
 
   Widget _buildUserBubble() {
-    return Align(
-      alignment: Alignment.centerRight,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.78),
       child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
-        ),
-        margin: const EdgeInsets.only(bottom: 16, left: 48, right: 16, top: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppTheme.primaryGreen, AppTheme.primaryGreenDark],
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                ),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(22),
-                  topRight: Radius.circular(22),
-                  bottomLeft: Radius.circular(22),
-                  bottomRight: Radius.circular(6),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryGreen.withOpacity(0.2),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Text(
-                widget.message.content,
-                style: GoogleFonts.tajawal(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  height: 1.65,
-                ),
-                textDirection: TextDirection.rtl,
-              ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: AppTheme.primaryGradient,
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(20),
+            topEnd: Radius.circular(20),
+            bottomStart: Radius.circular(20),
+            bottomEnd: Radius.circular(6),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primaryGreen.withOpacity(0.15),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
+        ),
+        child: Text(
+          widget.message.content,
+          style: GoogleFonts.tajawal(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+            height: 1.6,
+          ),
         ),
       ),
     );
   }
 
   Widget _buildAssistantBubble() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16, right: 16, left: 16, top: 4),
+    final isLoading =
+        widget.isStreaming && widget.message.isEmpty;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.88),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // AI Avatar with animated ring
-          _buildAIAvatar(),
-          const SizedBox(width: 10),
-          // Message body
-          Expanded(
+          // AI avatar
+          Container(
+            width: 32,
+            height: 32,
+            margin: const EdgeInsetsDirectional.only(end: 10, top: 2),
+            decoration: BoxDecoration(
+              gradient: AppTheme.primaryGradient,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.balance_rounded,
+              color: Colors.white,
+              size: 15,
+            ),
+          ),
+
+          // Content
+          Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Content card
                 Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     color: AppTheme.cardDark,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(6),
-                      topRight: Radius.circular(22),
-                      bottomLeft: Radius.circular(22),
-                      bottomRight: Radius.circular(22),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topStart: Radius.circular(6),
+                      topEnd: Radius.circular(20),
+                      bottomStart: Radius.circular(20),
+                      bottomEnd: Radius.circular(20),
                     ),
                     border: Border.all(
-                      color: widget.isStreaming
-                          ? AppTheme.primaryGreen.withOpacity(0.2)
-                          : AppTheme.borderSubtleDark,
+                      color: AppTheme.borderSubtleDark,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
-                  child: widget.message.isEmpty && widget.isStreaming
+                  child: isLoading
                       ? _buildTypingIndicator()
                       : _buildMarkdownContent(),
                 ),
-                const SizedBox(height: 6),
-                // Action bar
-                if (widget.message.isNotEmpty && !widget.isStreaming)
-                  _buildActionBar(),
+
+                // Actions (only for completed messages with content)
+                if (!isLoading && widget.message.isNotEmpty)
+                  _buildActions(),
               ],
             ),
           ),
@@ -168,40 +176,88 @@ class _MessageBubbleState extends State<MessageBubble>
     );
   }
 
-  Widget _buildAIAvatar() {
-    return Container(
-      width: 36,
-      height: 36,
-      margin: const EdgeInsets.only(top: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.primaryGreen.withOpacity(0.15),
-            AppTheme.accent.withOpacity(0.08),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildMarkdownContent() {
+    return MarkdownBody(
+      data: widget.message.content,
+      selectable: true,
+      styleSheet: MarkdownStyleSheet(
+        p: GoogleFonts.tajawal(
+          fontSize: 14,
+          height: 1.7,
+          color: Colors.white.withOpacity(0.88),
         ),
-        border: Border.all(
-          color: widget.isStreaming
-              ? AppTheme.primaryGreen.withOpacity(0.4)
-              : AppTheme.primaryGreen.withOpacity(0.2),
-          width: 1.5,
+        h1: GoogleFonts.tajawal(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          height: 1.4,
         ),
-        boxShadow: widget.isStreaming
-            ? [
-                BoxShadow(
-                  color: AppTheme.primaryGreen.withOpacity(0.15),
-                  blurRadius: 12,
-                ),
-              ]
-            : null,
-      ),
-      child: const Icon(
-        Icons.auto_awesome_rounded,
-        color: AppTheme.primaryGreen,
-        size: 17,
+        h2: GoogleFonts.tajawal(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          height: 1.4,
+        ),
+        h3: GoogleFonts.tajawal(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: Colors.white.withOpacity(0.9),
+          height: 1.4,
+        ),
+        strong: GoogleFonts.tajawal(
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+        em: GoogleFonts.tajawal(
+          fontStyle: FontStyle.italic,
+          color: Colors.white.withOpacity(0.8),
+        ),
+        code: GoogleFonts.sourceCodePro(
+          fontSize: 13,
+          color: AppTheme.primaryGreen,
+          backgroundColor: AppTheme.surface2Dark.withOpacity(0.6),
+        ),
+        codeblockDecoration: BoxDecoration(
+          color: AppTheme.surface2Dark,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.borderSubtleDark),
+        ),
+        codeblockPadding: const EdgeInsets.all(14),
+        blockquoteDecoration: BoxDecoration(
+          border: BorderDirectional(
+            start: BorderSide(
+              color: AppTheme.primaryGreen.withOpacity(0.4),
+              width: 3,
+            ),
+          ),
+        ),
+        blockquotePadding:
+            const EdgeInsets.only(left: 14, top: 4, bottom: 4),
+        listBullet: GoogleFonts.tajawal(
+          fontSize: 14,
+          color: AppTheme.primaryGreen.withOpacity(0.7),
+        ),
+        listBulletPadding: const EdgeInsets.only(right: 8),
+        horizontalRuleDecoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: AppTheme.borderDark.withOpacity(0.5),
+            ),
+          ),
+        ),
+        tableBorder: TableBorder.all(
+          color: AppTheme.borderDark.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        tableHead: GoogleFonts.tajawal(
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        tableBody: GoogleFonts.tajawal(
+          color: Colors.white.withOpacity(0.8),
+        ),
+        tableCellsPadding:
+            const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
     );
   }
@@ -209,304 +265,88 @@ class _MessageBubbleState extends State<MessageBubble>
   Widget _buildTypingIndicator() {
     return SizedBox(
       height: 24,
-      child: _BouncingDots(),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(3, (i) {
+          return TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Duration(milliseconds: 600 + i * 200),
+            builder: (_, value, __) {
+              return Container(
+                width: 7,
+                height: 7,
+                margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryGreen
+                      .withOpacity(0.3 + 0.4 * sin(value * pi * 2)),
+                  shape: BoxShape.circle,
+                ),
+              );
+            },
+          );
+        }),
+      ),
     );
   }
 
-  Widget _buildMarkdownContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        MarkdownBody(
-          data: widget.message.content,
-          selectable: true,
-          styleSheet: _buildMarkdownStyle(),
-          softLineBreak: true,
-        ),
-        if (widget.isStreaming) ...[
-          const SizedBox(height: 8),
-          _StreamingCursor(),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildActionBar() {
+  Widget _buildActions() {
     return Padding(
-      padding: const EdgeInsets.only(right: 4),
+      padding: const EdgeInsets.only(top: 6, right: 4, left: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildActionButton(
-            icon: _copied ? Icons.check_rounded : Icons.copy_rounded,
+          _ActionButton(
+            icon: _copied
+                ? Icons.check_rounded
+                : Icons.content_copy_rounded,
             label: _copied ? 'تم النسخ' : 'نسخ',
-            onTap: _handleCopy,
-            isActive: _copied,
-          ),
-          const SizedBox(width: 4),
-          _buildActionButton(
-            icon: Icons.thumb_up_outlined,
-            label: 'مفيد',
-            onTap: () {},
-          ),
-          const SizedBox(width: 4),
-          _buildActionButton(
-            icon: Icons.thumb_down_outlined,
-            label: 'غير مفيد',
-            onTap: () {},
+            color: _copied ? AppTheme.primaryGreen : null,
+            onTap: _copyToClipboard,
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildActionButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    bool isActive = false,
-  }) {
-    return Material(
-      color: Colors.transparent,
+// ─── Small Action Button ────────────────────────────────────────
+class _ActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final VoidCallback onTap;
+
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Colors.white.withOpacity(0.3);
+    return InkWell(
       borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 14,
-                color: isActive
-                    ? AppTheme.primaryGreen
-                    : Colors.white.withOpacity(0.25),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: c),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.tajawal(
+                fontSize: 11,
+                color: c,
+                fontWeight: FontWeight.w500,
               ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: GoogleFonts.tajawal(
-                  fontSize: 11,
-                  color: isActive
-                      ? AppTheme.primaryGreen
-                      : Colors.white.withOpacity(0.25),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
-
-  void _handleCopy() {
-    Clipboard.setData(ClipboardData(text: widget.message.content));
-    HapticFeedback.lightImpact();
-    setState(() => _copied = true);
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _copied = false);
-    });
-  }
-
-  MarkdownStyleSheet _buildMarkdownStyle() {
-    final textColor = Colors.white.withOpacity(0.88);
-    return MarkdownStyleSheet(
-      p: GoogleFonts.tajawal(
-        color: textColor,
-        fontSize: 15,
-        height: 1.75,
-      ),
-      h1: GoogleFonts.tajawal(
-        color: Colors.white,
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        height: 1.4,
-      ),
-      h2: GoogleFonts.tajawal(
-        color: Colors.white,
-        fontSize: 19,
-        fontWeight: FontWeight.w700,
-        height: 1.4,
-      ),
-      h3: GoogleFonts.tajawal(
-        color: Colors.white,
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        height: 1.4,
-      ),
-      strong: GoogleFonts.tajawal(
-        color: Colors.white,
-        fontWeight: FontWeight.w700,
-      ),
-      em: GoogleFonts.tajawal(
-        color: Colors.white.withOpacity(0.8),
-        fontStyle: FontStyle.italic,
-      ),
-      listBullet: GoogleFonts.tajawal(
-        color: AppTheme.primaryGreen,
-        fontSize: 15,
-      ),
-      listBulletPadding: const EdgeInsets.only(left: 4, right: 8),
-      code: GoogleFonts.sourceCodePro(
-        color: AppTheme.accent,
-        backgroundColor: AppTheme.surface2Dark,
-        fontSize: 13,
-      ),
-      codeblockDecoration: BoxDecoration(
-        color: AppTheme.surface1Dark,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.borderDark),
-      ),
-      codeblockPadding: const EdgeInsets.all(14),
-      blockquoteDecoration: BoxDecoration(
-        border: const Border(
-          right: BorderSide(color: AppTheme.primaryGreen, width: 3),
-        ),
-        color: AppTheme.primaryGreen.withOpacity(0.04),
-      ),
-      blockquotePadding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      horizontalRuleDecoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppTheme.borderDark.withOpacity(0.5)),
-        ),
-      ),
-      tableHead: GoogleFonts.tajawal(
-        color: Colors.white,
-        fontWeight: FontWeight.w600,
-        fontSize: 14,
-      ),
-      tableBody: GoogleFonts.tajawal(
-        color: Colors.white.withOpacity(0.8),
-        fontSize: 13,
-      ),
-      tableBorder: TableBorder.all(color: AppTheme.borderDark, width: 1),
-      tableCellsPadding: const EdgeInsets.all(8),
-    );
-  }
-}
-
-/// Bouncing dots typing indicator
-class _BouncingDots extends StatefulWidget {
-  @override
-  State<_BouncingDots> createState() => _BouncingDotsState();
-}
-
-class _BouncingDotsState extends State<_BouncingDots>
-    with TickerProviderStateMixin {
-  late List<AnimationController> _controllers;
-  late List<Animation<double>> _animations;
-
-  @override
-  void initState() {
-    super.initState();
-    _controllers = List.generate(3, (i) {
-      return AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 600),
-      );
-    });
-
-    _animations = _controllers.map((c) {
-      return Tween<double>(begin: 0, end: -6).animate(
-        CurvedAnimation(parent: c, curve: Curves.easeInOut),
-      );
-    }).toList();
-
-    // Stagger the animations
-    for (var i = 0; i < 3; i++) {
-      Future.delayed(Duration(milliseconds: i * 150), () {
-        if (mounted) _controllers[i].repeat(reverse: true);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in _controllers) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List.generate(3, (i) {
-        return AnimatedBuilder(
-          animation: _animations[i],
-          builder: (context, child) {
-            return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              child: Transform.translate(
-                offset: Offset(0, _animations[i].value),
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryGreen
-                        .withOpacity(0.4 + (i * 0.15)),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      }),
-    );
-  }
-}
-
-/// Animated streaming cursor
-class _StreamingCursor extends StatefulWidget {
-  @override
-  State<_StreamingCursor> createState() => _StreamingCursorState();
-}
-
-class _StreamingCursorState extends State<_StreamingCursor>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryGreen.withOpacity(_controller.value),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.primaryGreen
-                    .withOpacity(_controller.value * 0.4),
-                blurRadius: 8,
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }
